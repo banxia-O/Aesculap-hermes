@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from aesculap.events import DetectionEvent
 from aesculap.llm.base import LLMError, LLMProvider
 from aesculap.probes.base import ProbeResult
-from aesculap.triage.prompt import SYSTEM_PROMPT, build_user_prompt
+from aesculap.triage.prompt import build_system_prompt, build_user_prompt
 from aesculap.triage.schema import ParseOutcome, _human_fallback, parse_triage
 from aesculap.types import TriageDecision
 
@@ -33,9 +33,15 @@ class TriageResult:
 
 
 class Triager:
-    def __init__(self, provider: LLMProvider, max_tokens: int = 1024):
+    def __init__(
+        self,
+        provider: LLMProvider,
+        max_tokens: int = 1024,
+        notification_language: str = "en",
+    ):
         self.provider = provider
         self.max_tokens = max_tokens
+        self.system_prompt = build_system_prompt(notification_language)
 
     def triage(
         self, event: DetectionEvent, probe_results: list[ProbeResult] | None = None
@@ -44,7 +50,7 @@ class Triager:
         user = build_user_prompt(event, probe_results)
         try:
             resp = self.provider.complete(
-                SYSTEM_PROMPT, user, max_tokens=self.max_tokens
+                self.system_prompt, user, max_tokens=self.max_tokens
             )
         except LLMError as e:
             outcome: ParseOutcome = _human_fallback(f"triage LLM call failed: {e}")

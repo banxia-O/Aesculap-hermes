@@ -101,3 +101,6 @@ coding_agent:
 notify:
   command_template: "hermes gateway send --text {message}"
   cooldown_seconds: 3600
+  # Asked during installation. Controls the human-readable triage diagnosis and
+  # the final human-intervention notification. Supported: en | zh-CN
+  language: en

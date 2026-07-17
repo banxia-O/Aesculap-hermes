@@ -40,6 +40,27 @@ _LIVENESS_PROBE_TYPES = {"process_alive", "heartbeat_fresh"}
 ConfirmedHandler = Callable[[DetectionEvent], None]
 
 
+def _notification_diagnosis(outcome, language: str) -> str:
+    """Localize deterministic fallbacks without translating model/evidence text."""
+    diagnosis = outcome.triage.diagnosis
+    if language != "zh-CN":
+        return diagnosis
+    if outcome.triage_degraded:
+        return "自动分诊失败，已安全降级为人工处理。"
+    if diagnosis.startswith("cascade:"):
+        return "多个探针同时失败，已触发级联保护并转人工处理。"
+    return diagnosis
+
+
+def _notification_attempts(reason: str, language: str) -> list[str]:
+    """Keep internal English gate reasons out of localized user messages."""
+    if not reason:
+        return []
+    if language == "zh-CN":
+        return ["自动修复链路未能安全完成，已转交人工。"]
+    return [reason]
+
+
 class Daemon:
     def __init__(
         self,
@@ -119,7 +140,10 @@ class Daemon:
         caps = detect_capabilities(self.config)
         scope = ScopeGate(self.config.scope, self.config.aesculap_home)
         gate = BlastRadiusGate(TripwireGate(scope), caps.coding_agent_available)
-        triager = Triager(provider_from_triage(self.config.triage))
+        triager = Triager(
+            provider_from_triage(self.config.triage),
+            notification_language=self.config.notify.language,
+        )
 
         state_dir = self.config.state_dir or "/tmp"
         verifier = Verifier(self.suite)
@@ -174,7 +198,6 @@ class Daemon:
         from aesculap.notify.message import build_message
 
         event = outcome.event
-        triage = outcome.triage
         if self.notifier is None:
             self.audit.record(
                 "notify_human_pending", fingerprint=event.fingerprint,
@@ -184,13 +207,15 @@ class Daemon:
         triggering_probe = (
             event.related_probes[0] if event.related_probes else ""
         )
+        language = self.config.notify.language
         message = build_message(
             fault_summary=event.summary,
             triggering_probe=triggering_probe,
             evidence=event.evidence,
-            diagnosis=triage.diagnosis,
-            attempts=[reason] if reason else [],
+            diagnosis=_notification_diagnosis(outcome, language),
+            attempts=_notification_attempts(reason, language),
             needs_human_reason=outcome.gate.needs_human_reason,
+            language=language,
         )
         result = self.notifier.notify(event.fingerprint, message)
         self.audit.record(

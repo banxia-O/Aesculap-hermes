@@ -55,6 +55,7 @@ class WizardAnswers:
     selffix_key_env: str = ""
     coding_agent_tool: str = ""
     notify_command_template: str = ""
+    notification_language: str = "en"
     log_paths: list[str] = field(default_factory=list)
     systemd_scope: str = "user"
     mode: str = "fix"
@@ -102,8 +103,9 @@ def build_config_dict(ans: WizardAnswers) -> dict:
         }
     if ans.coding_agent_tool:
         cfg["coding_agent"] = {"tool": ans.coding_agent_tool}
+    cfg["notify"] = {"language": ans.notification_language}
     if ans.notify_command_template:
-        cfg["notify"] = {"command_template": ans.notify_command_template}
+        cfg["notify"]["command_template"] = ans.notify_command_template
     return cfg
 
 
@@ -243,6 +245,22 @@ def run_wizard(config_out: str) -> int:
     notify_tmpl = _ask("Notification send command template",
                        "hermes gateway send --text {message}")
 
+    print("\nHuman-intervention notification language:")
+    print("  1) English")
+    print("  2) 简体中文")
+    language_aliases = {
+        "1": "en", "en": "en", "english": "en",
+        "2": "zh-CN", "zh-cn": "zh-CN", "中文": "zh-CN",
+    }
+    notification_language = ""
+    while not notification_language:
+        choice = _ask(
+            "When Aesculap needs a person, which language should it use? "
+            "(en/zh-CN)",
+            "en",
+        )
+        notification_language = language_aliases.get(choice.strip().lower(), "")
+
     ans = WizardAnswers(
         tier=tier, project_root=project_root,
         hermes_config_dir=det.hermes_config_dir if tier in ("B", "C") else "",
@@ -251,6 +269,7 @@ def run_wizard(config_out: str) -> int:
         triage_key_env=triage_key,
         coding_agent_tool=(det.coding_agents[0] if det.coding_agents else ""),
         notify_command_template=notify_tmpl,
+        notification_language=notification_language,
         log_paths=[log_path] if log_path else [],
         systemd_scope=systemd_scope,
     )

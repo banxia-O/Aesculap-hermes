@@ -15,7 +15,7 @@ Self-healing plugin for [Hermes](https://github.com/NousResearch/hermes-agent) a
 > 把这个仓库链接发给你的 Hermes agent，告诉它：
 > **「读一下 [`AGENT.md`](./AGENT.md)，把这个自愈插件给自己装上。」**
 
-剩下的——检查环境、选模型、选权限档、配开机自启、做前置检查——agent 会照着 [`AGENT.md`](./AGENT.md) 一步步引导你完成。需要你拍板的地方（尤其是「给它多大权限」），它会停下来问你。
+剩下的——检查环境、选模型、选权限档、选择人工通知语言、配开机自启、做前置检查——agent 会照着 [`AGENT.md`](./AGENT.md) 一步步引导你完成。需要你拍板的地方（尤其是「给它多大权限」和「找人时用什么语言」），它会停下来问你。
 
 ```
 你 ──「读 AGENT.md，装上自己」──►  Hermes agent

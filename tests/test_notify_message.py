@@ -52,6 +52,27 @@ def test_evidence_with_secret_is_scrubbed():
     assert "ghp_aaaa" not in msg.render()
 
 
+def test_evidence_is_scrubbed_before_truncation():
+    evidence = "x" * 294 + " sk-1234567890abcdef"
+    msg = build_message(
+        fault_summary="boom", triggering_probe="p", evidence=evidence,
+        diagnosis="", attempts=[],
+        needs_human_reason=NeedsHumanReason.NONE,
+    )
+    assert "sk-" not in msg.render()
+    assert "[REDACTED]" in msg.render()
+
+
+def test_triggering_probe_is_scrubbed():
+    msg = build_message(
+        fault_summary="boom", triggering_probe="token=supersecretvalue",
+        evidence="", diagnosis="", attempts=[],
+        needs_human_reason=NeedsHumanReason.NONE,
+    )
+    assert "supersecretvalue" not in msg.render()
+    assert "[REDACTED]" in msg.render()
+
+
 def test_no_attempts_states_routed_directly():
     msg = build_message(
         fault_summary="x", triggering_probe="p", evidence="", diagnosis="",
@@ -66,3 +87,19 @@ def test_payment_guidance():
         attempts=[], needs_human_reason=NeedsHumanReason.NEEDS_PAYMENT,
     )
     assert "billing" in msg.render().lower()
+
+
+def test_simplified_chinese_human_notification():
+    msg = build_message(
+        fault_summary="认证失败", triggering_probe="api", evidence="401",
+        diagnosis="密钥已过期", attempts=[],
+        needs_human_reason=NeedsHumanReason.MISSING_KEY,
+        language="zh-CN",
+    )
+    text = msg.render()
+    assert "蛇杖需要你看一眼" in text
+    assert "1）哪里坏了" in text
+    assert "2）蛇杖试过什么" in text
+    assert "3）你需要做什么" in text
+    assert "4）处理建议" in text
+    assert "不要把 key 发到聊天里" in text

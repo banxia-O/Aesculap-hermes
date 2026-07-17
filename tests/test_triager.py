@@ -14,9 +14,11 @@ class FakeProvider(LLMProvider):
         self._reply = reply
         self._error = error
         self.calls = 0
+        self.last_system = ""
 
     def complete(self, system, user, *, max_tokens=1024):
         self.calls += 1
+        self.last_system = system
         if self._error:
             raise LLMError("boom")
         return LLMResponse(text=self._reply, model=self.model)
@@ -59,3 +61,14 @@ def test_prompt_includes_evidence():
     Triager(p).triage(ev())
     # provider was called exactly once with our content
     assert p.calls == 1
+
+
+def test_triage_human_facing_fields_follow_notification_language():
+    p = FakeProvider(reply=VALID)
+    Triager(p, notification_language="zh-CN").triage(ev())
+
+    assert "diagnosis" in p.last_system
+    assert "MUST use Simplified Chinese" in p.last_system
+    assert "actions" in p.last_system
+    assert "MUST remain in English" in p.last_system
+    assert "JSON keys and enum values" in p.last_system

@@ -68,6 +68,28 @@ def test_write_config_validates(tmp_path):
     assert cfg.mode == "fix"
 
 
+def test_notification_language_written_and_loaded(tmp_path):
+    out = tmp_path / "config.yaml"
+    cfg = write_config(base_answers(
+        notify_command_template="send {message}",
+        notification_language="zh-CN",
+    ), str(out))
+
+    assert cfg.notify.language == "zh-CN"
+    assert "language: zh-CN" in out.read_text()
+
+
+def test_notification_language_written_without_send_command(tmp_path):
+    out = tmp_path / "config.yaml"
+    cfg = write_config(base_answers(
+        notify_command_template="",
+        notification_language="zh-CN",
+    ), str(out))
+
+    assert cfg.notify.language == "zh-CN"
+    assert "language: zh-CN" in out.read_text()
+
+
 def test_invalid_systemd_scope_rejected():
     with pytest.raises(ValueError):
         build_config_dict(base_answers(systemd_scope="bogus"))
@@ -78,6 +100,42 @@ def test_invalid_systemd_scope_rejected():
 def _fake_inputs(monkeypatch, answers):
     it = iter(answers)
     monkeypatch.setattr(builtins, "input", lambda *a, **k: next(it))
+
+
+def test_run_wizard_asks_human_notification_language(monkeypatch, tmp_path):
+    from aesculap.install import wizard
+    from aesculap.install.detect import EnvDetection
+
+    prompts = []
+    answers = iter([
+        str(tmp_path / "proj"),
+        str(tmp_path / "hermes"),
+        "A",
+        str(tmp_path / "hermes.log"),
+        "user",
+        "send {message}",
+        "zh-CN",
+    ])
+
+    def fake_input(prompt):
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr(builtins, "input", fake_input)
+    monkeypatch.setattr(
+        wizard,
+        "detect_environment",
+        lambda *_: EnvDetection(
+            hermes_config_dir=str(tmp_path / "hermes"),
+            is_git_repo=True,
+            file_logging_hint="ok",
+        ),
+    )
+
+    out = tmp_path / "config.yaml"
+    assert wizard.run_wizard(str(out)) == 0
+    assert "language: zh-CN" in out.read_text()
+    assert any("language" in prompt.lower() for prompt in prompts)
 
 
 # --- git_init seeds a .gitignore that excludes bulky/ephemeral runtime dirs --

@@ -29,6 +29,7 @@ VALID_TIERS = ("A", "B", "C")
 
 # --- Mode bits (PRD §10.2) ------------------------------------------------
 VALID_MODES = ("fix", "observe")
+VALID_NOTIFICATION_LANGUAGES = ("en", "zh-CN")
 
 
 @dataclass
@@ -101,6 +102,7 @@ class NotifyConfig:
 
     command_template: str = ""
     cooldown_seconds: int = 3600  # de-dup / cooldown for repeat issues
+    language: str = "en"  # language used for human-intervention notifications
 
 
 @dataclass
@@ -150,6 +152,11 @@ class Config:
             raise ConfigError("debounce.consecutive_threshold must be >= 1")
         if self.selffix.retry_budget < 1:
             raise ConfigError("selffix.retry_budget must be >= 1")
+        if self.notify.language not in VALID_NOTIFICATION_LANGUAGES:
+            raise ConfigError(
+                "notify.language must be one of "
+                f"{VALID_NOTIFICATION_LANGUAGES}; got {self.notify.language!r}"
+            )
 
 
 def _build_nested(cls, data: dict[str, Any]):

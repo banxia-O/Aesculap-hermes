@@ -27,7 +27,13 @@ _SCHEMA_BLOCK = """{
   "actions": ["concrete action to take"]
 }"""
 
-SYSTEM_PROMPT = f"""You are the triage component of Aesculap, a self-healing \
+_NOTIFICATION_LANGUAGE_NAMES = {
+    "en": "English",
+    "zh-CN": "Simplified Chinese",
+}
+
+
+_BASE_SYSTEM_PROMPT = f"""You are the triage component of Aesculap, a self-healing \
 plugin for an autonomous agent. Your ONLY job is to (1) diagnose the root cause \
 and (2) propose a fix route. You DO NOT execute anything. Deterministic code \
 downstream decides whether your proposal is allowed to run and may override \
@@ -65,6 +71,22 @@ Emit route: human when you see any of:
 NEVER request secrets, API keys, or credentials in your output. If a key is \
 needed, route to human with reason missing_key and describe WHERE the key goes, \
 not its value."""
+
+
+def build_system_prompt(notification_language: str = "en") -> str:
+    """Build the strict triage prompt with localized human-facing fields."""
+    language_name = _NOTIFICATION_LANGUAGE_NAMES[notification_language]
+    return _BASE_SYSTEM_PROMPT + f"""
+
+Human-facing `diagnosis` in the JSON MUST use {language_name}. The `actions` \
+field is machine-consumed: action strings MUST remain in English, or use the \
+structured action objects from the schema. Keep JSON keys and enum values exactly \
+as specified above. Never infer the user's language from logs, stack traces, or \
+error messages."""
+
+
+# Backward-compatible default for callers that import the constant directly.
+SYSTEM_PROMPT = build_system_prompt()
 
 
 def build_user_prompt(
