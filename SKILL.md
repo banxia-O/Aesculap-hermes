@@ -42,7 +42,7 @@ Before writing files or starting a service, explain and obtain explicit answers 
 |---|---|
 | Writable scope | Present A/B/C with risks. Recommend A. Never silently choose C. |
 | Identity files | Show detected candidates and let the user confirm the immutable list. |
-| Triage provider/model | Detect configured providers by key presence only; never read or print key values. |
+| Triage provider/model | Detect configured providers by key presence only; never read or print key values. Include OpenAI-compatible domestic services such as DeepSeek, GLM, and Kimi/Moonshot instead of assuming OpenAI or Anthropic. |
 | Coding-agent escalation | Report whether Claude Code, Codex, or another supported tool is actually available. |
 | Notification target | Run `hermes send --list`; let the user choose a real destination; send a test message. |
 | Notification language | Ask: **“Aesculap needs human intervention. Which language should it use to notify you: English or Simplified Chinese?”** Persist the answer as `notify.language`. |
@@ -108,6 +108,18 @@ Install only the provider extras actually selected:
 .venv/bin/pip install -e '.[anthropic]'
 # or both only when both are genuinely needed
 ```
+
+The `openai` extra also powers `openai_compatible` endpoints. Domestic services can be used directly; self-hosting is optional, not required. For example:
+
+```yaml
+triage:
+  provider: openai_compatible
+  model: deepseek-v4-pro
+  base_url: https://api.deepseek.com/v1
+  api_key_env: DEEPSEEK_API_KEY
+```
+
+The same adapter supports GLM, Kimi/Moonshot, Ollama, and vLLM when they expose an OpenAI-compatible endpoint. Use each provider's real model ID, base URL, and key environment-variable name; do not reuse the DeepSeek values for another provider.
 
 Never paste API keys into chat or `config.yaml`. The configuration stores environment-variable names such as `OPENAI_API_KEY`, not secret values. Tell the user which approved environment file or service environment to edit, then verify only that the variable exists.
 

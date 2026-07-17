@@ -17,6 +17,8 @@ Self-healing plugin for [Hermes](https://github.com/NousResearch/hermes-agent) a
 
 剩下的——检查环境、选模型、选权限档、选择人工通知语言、配开机自启、做前置检查——agent 会照着 [`AGENT.md`](./AGENT.md) 一步步引导你完成。需要你拍板的地方（尤其是「给它多大权限」和「找人时用什么语言」），它会停下来问你。
 
+国内模型可以直接使用：`openai_compatible` 支持 DeepSeek、智谱 GLM、Kimi/Moonshot，以及本地 Ollama、vLLM 等兼容 OpenAI API 格式的服务；填写对应的模型名、Base URL 和密钥环境变量即可，不强制依赖 OpenAI 或 Anthropic，也不要求自建服务。
+
 ```
 你 ──「读 AGENT.md，装上自己」──►  Hermes agent
                                       │
