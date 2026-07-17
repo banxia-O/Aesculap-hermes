@@ -8,7 +8,7 @@ import builtins
 
 import pytest
 
-from aesculap.config import ConfigError
+from aesculap.config import ConfigError, load_config
 from aesculap.install.wizard import (
     WizardAnswers,
     build_config_dict,
@@ -26,7 +26,7 @@ def base_answers(**over):
 def test_tier_a_config():
     cfg = build_config_dict(base_answers())
     assert cfg["scope"]["tier"] == "A"
-    assert cfg["mode"] == "fix"
+    assert cfg["mode"] == "observe"
     assert cfg["enabled"] is True
 
 
@@ -65,7 +65,7 @@ def test_write_config_validates(tmp_path):
         log_paths=["/var/log/h.log"]), str(out))
     assert out.is_file()
     assert cfg.scope.tier == "A"
-    assert cfg.mode == "fix"
+    assert cfg.mode == "observe"
 
 
 def test_notification_language_written_and_loaded(tmp_path):
@@ -102,7 +102,7 @@ def _fake_inputs(monkeypatch, answers):
     monkeypatch.setattr(builtins, "input", lambda *a, **k: next(it))
 
 
-def test_run_wizard_asks_human_notification_language(monkeypatch, tmp_path):
+def test_run_wizard_asks_human_notification_language(monkeypatch, tmp_path, capsys):
     from aesculap.install import wizard
     from aesculap.install.detect import EnvDetection
 
@@ -113,7 +113,7 @@ def test_run_wizard_asks_human_notification_language(monkeypatch, tmp_path):
         "A",
         str(tmp_path / "hermes.log"),
         "user",
-        "send {message}",
+        "",
         "zh-CN",
     ])
 
@@ -134,7 +134,11 @@ def test_run_wizard_asks_human_notification_language(monkeypatch, tmp_path):
 
     out = tmp_path / "config.yaml"
     assert wizard.run_wizard(str(out)) == 0
-    assert "language: zh-CN" in out.read_text()
+    cfg = load_config(str(out))
+    assert cfg.notify.language == "zh-CN"
+    assert cfg.notify.command_template == ""
+    assert "gateway send" not in out.read_text()
+    assert "mode observe" in capsys.readouterr().out
     assert any("language" in prompt.lower() for prompt in prompts)
 
 

@@ -97,7 +97,7 @@ class CodingAgentConfig:
 @dataclass
 class NotifyConfig:
     """Notification channel (PRD §8.3, §11). Provider-agnostic: a command
-    template the user fills in (e.g. ``hermes gateway send --text {message}``).
+    template the user fills in (e.g. ``hermes send --to telegram {message}``).
     """
 
     command_template: str = ""

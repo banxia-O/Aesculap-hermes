@@ -58,7 +58,7 @@ class WizardAnswers:
     notification_language: str = "en"
     log_paths: list[str] = field(default_factory=list)
     systemd_scope: str = "user"
-    mode: str = "fix"
+    mode: str = "observe"
     aesculap_home: str = ""
     state_dir: str = ""
     audit_log_path: str = ""
@@ -242,8 +242,10 @@ def run_wizard(config_out: str) -> int:
     while systemd_scope not in VALID_SCOPES:
         systemd_scope = _ask("Choose systemd scope (user/system)", "user").lower()
 
-    notify_tmpl = _ask("Notification send command template",
-                       "hermes gateway send --text {message}")
+    print("\nNotification delivery is optional. Run `hermes send --list` in another "
+          "terminal, then use a verified template such as "
+          "`hermes send --to telegram {message}`.")
+    notify_tmpl = _ask("Notification send command template (blank disables delivery)")
 
     print("\nHuman-intervention notification language:")
     print("  1) English")
@@ -274,7 +276,7 @@ def run_wizard(config_out: str) -> int:
         systemd_scope=systemd_scope,
     )
     write_config(ans, config_out)
-    print(f"\n✓ Config written to {config_out} (tier {tier}, mode fix).")
+    print(f"\n✓ Config written to {config_out} (tier {tier}, mode {ans.mode}).")
     print("Next: install the systemd unit with `aesculap install-systemd "
           f"{config_out} --scope {systemd_scope}` (prints the enable commands).")
     return 0

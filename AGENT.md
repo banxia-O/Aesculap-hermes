@@ -86,7 +86,7 @@ python -m aesculap install ./config.yaml
 4. 列出已配置的 provider → 让人类选分诊模型，并填型号（见 §1.2）；
 5. 检查 file logging 与 git 前置，缺 git 仓库时主动问要不要 `git init`（会顺手写入排除运行时产物的 `.gitignore`，只追踪 config/skills/scripts）；
 6. 选 systemd 档（user / system）；
-7. 填通知发送命令模板（默认复用 Hermes gateway）；
+7. **在启动向导前**运行 `hermes send --list` 查看真实可用目标，让人类选择投递位置并实际发送一条测试消息，例如 `hermes send --to telegram "Aesculap test"`。向导本身只接收命令模板、不会替你验证目标；没有可用目标就留空，不能假装通知已配置；
 8. **询问人类：需要人工干预时，蛇杖用什么语言通知？** 当前完整支持 English（`en`）和简体中文（`zh-CN`）。不要根据错误日志、服务器 locale 或模型输出猜用户语言。
 
 产出一个**经过校验**的 `config.yaml`。通知语言写入 `notify.language`，同时控制分诊结果中的人类可读字段和最终 gateway 消息。然后装 systemd 单元：
