@@ -1,8 +1,8 @@
 """Notifier (PRD §8.3, §11) — send actionable human alerts via the gateway.
 
 Provider-agnostic: notifications go out through a configured shell command
-template (e.g. ``hermes gateway send --text {message}``), reusing Hermes'
-existing messaging gateway. {message} is substituted with the rendered body.
+template (e.g. ``hermes send --to telegram {message}``), reusing Hermes'
+existing messaging credentials. {message} is substituted with the rendered body.
 
 Policy (PRD §11):
 - only push on a real fix action or a human escalation; healthy silent runs

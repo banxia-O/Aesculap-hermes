@@ -24,6 +24,19 @@ def test_minimal_valid_config(tmp_path):
     assert cfg.mode == "fix"          # default
     assert cfg.enabled is True
     assert cfg.selffix.retry_budget == 3
+    assert cfg.notify.language == "en"
+
+
+def test_invalid_notification_language_rejected(tmp_path):
+    p = write_cfg(tmp_path, """
+        scope:
+          tier: A
+          project_root: /home/hermes/project
+        notify:
+          language: klingon
+    """)
+    with pytest.raises(ConfigError, match="notify.language"):
+        load_config(p)
 
 
 def test_missing_scope_block_rejected(tmp_path):

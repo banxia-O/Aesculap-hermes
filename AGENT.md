@@ -86,9 +86,10 @@ python -m aesculap install ./config.yaml
 4. 列出已配置的 provider → 让人类选分诊模型，并填型号（见 §1.2）；
 5. 检查 file logging 与 git 前置，缺 git 仓库时主动问要不要 `git init`（会顺手写入排除运行时产物的 `.gitignore`，只追踪 config/skills/scripts）；
 6. 选 systemd 档（user / system）；
-7. 填通知发送命令模板（默认复用 Hermes gateway）。
+7. **在启动向导前**运行 `hermes send --list` 查看真实可用目标，让人类选择投递位置并实际发送一条测试消息，例如 `hermes send --to telegram "Aesculap test"`。向导本身只接收命令模板、不会替你验证目标；没有可用目标就留空，不能假装通知已配置；
+8. **询问人类：需要人工干预时，蛇杖用什么语言通知？** 当前完整支持 English（`en`）和简体中文（`zh-CN`）。不要根据错误日志、服务器 locale 或模型输出猜用户语言。
 
-产出一个**经过校验**的 `config.yaml`。然后装 systemd 单元：
+产出一个**经过校验**的 `config.yaml`。通知语言写入 `notify.language`，同时控制分诊结果中的人类可读字段和最终 gateway 消息。然后装 systemd 单元：
 
 ```bash
 python -m aesculap install-systemd ./config.yaml --scope user    # 打印单元 + enable 指令
@@ -124,6 +125,17 @@ python -m aesculap install-systemd ./config.yaml --scope user --write   # 真正
 - 配置里只存**环境变量的名字**（如 `api_key_env: ANTHROPIC_API_KEY`），**绝不存 key 本身**。
 - 需要 key 时，你只告诉人类**key 该放在哪**（哪个文件 / 哪个环境变量 + 格式示例），让人类自己去设。
 - 这条在安装期和运行期都生效。运行期需要凭证时同理：只说「去哪填」，绝不要值。
+
+### 3.4 人工通知语言
+
+安装时直接问人类：**“蛇杖需要找人干预时，用什么语言通知你？”** 将答案写入 `notify.language`。当前支持：
+
+- `en`：English（旧配置默认值，保持向后兼容）；
+- `zh-CN`：简体中文。
+
+这个值同时约束两层：分诊 JSON 的人类可读 `diagnosis` 使用所选语言；通知标题、四段结构和原因指引也使用所选语言。`actions` 会被代码继续解析和执行，因此字符串必须保持英文，或使用结构化 action object。JSON key、enum 和内部审计字段也保持英文，不参与本地化。
+
+不要根据故障 evidence、英文堆栈、系统 `LANG` 或发送渠道猜用户语言。Hermes 的发送命令只负责投递，不保证提供收件人 locale；没有明确答案时必须询问，不能静默推断。
 
 ---
 

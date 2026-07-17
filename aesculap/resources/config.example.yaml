@@ -6,9 +6,9 @@
 enabled: true
 
 # --- Mode bit (PRD §10.2) ------------------------------------------------
-#   fix     : detect + auto-fix + escalate when needed (default, PRD intent)
-#   observe : detect + report only, never acts (safety downgrade)
-mode: fix
+#   observe : detect + report only, never acts (safe initial rollout)
+#   fix     : detect + auto-fix + escalate when needed (enable after verification)
+mode: observe
 
 # Aesculap's own directory and state — hard-blacklisted (§9.3); never written
 # by a fix.
@@ -99,5 +99,11 @@ coding_agent:
 # Provider-agnostic: a command template. {message} is substituted with the
 # notification body. Reuses Hermes' existing messaging gateway.
 notify:
-  command_template: "hermes gateway send --text {message}"
+  # First run `hermes send --list`, choose a real target, then test the exact
+  # command. Leave blank to disable delivery until a channel is configured.
+  # Example: "hermes send --to telegram {message}"
+  command_template: ""
   cooldown_seconds: 3600
+  # Asked during installation. Controls the human-readable triage diagnosis and
+  # the final human-intervention notification. Supported: en | zh-CN
+  language: en

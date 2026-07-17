@@ -55,9 +55,10 @@ class WizardAnswers:
     selffix_key_env: str = ""
     coding_agent_tool: str = ""
     notify_command_template: str = ""
+    notification_language: str = "en"
     log_paths: list[str] = field(default_factory=list)
     systemd_scope: str = "user"
-    mode: str = "fix"
+    mode: str = "observe"
     aesculap_home: str = ""
     state_dir: str = ""
     audit_log_path: str = ""
@@ -102,8 +103,9 @@ def build_config_dict(ans: WizardAnswers) -> dict:
         }
     if ans.coding_agent_tool:
         cfg["coding_agent"] = {"tool": ans.coding_agent_tool}
+    cfg["notify"] = {"language": ans.notification_language}
     if ans.notify_command_template:
-        cfg["notify"] = {"command_template": ans.notify_command_template}
+        cfg["notify"]["command_template"] = ans.notify_command_template
     return cfg
 
 
@@ -240,8 +242,26 @@ def run_wizard(config_out: str) -> int:
     while systemd_scope not in VALID_SCOPES:
         systemd_scope = _ask("Choose systemd scope (user/system)", "user").lower()
 
-    notify_tmpl = _ask("Notification send command template",
-                       "hermes gateway send --text {message}")
+    print("\nNotification delivery is optional. Run `hermes send --list` in another "
+          "terminal, then use a verified template such as "
+          "`hermes send --to telegram {message}`.")
+    notify_tmpl = _ask("Notification send command template (blank disables delivery)")
+
+    print("\nHuman-intervention notification language:")
+    print("  1) English")
+    print("  2) 简体中文")
+    language_aliases = {
+        "1": "en", "en": "en", "english": "en",
+        "2": "zh-CN", "zh-cn": "zh-CN", "中文": "zh-CN",
+    }
+    notification_language = ""
+    while not notification_language:
+        choice = _ask(
+            "When Aesculap needs a person, which language should it use? "
+            "(en/zh-CN)",
+            "en",
+        )
+        notification_language = language_aliases.get(choice.strip().lower(), "")
 
     ans = WizardAnswers(
         tier=tier, project_root=project_root,
@@ -251,11 +271,12 @@ def run_wizard(config_out: str) -> int:
         triage_key_env=triage_key,
         coding_agent_tool=(det.coding_agents[0] if det.coding_agents else ""),
         notify_command_template=notify_tmpl,
+        notification_language=notification_language,
         log_paths=[log_path] if log_path else [],
         systemd_scope=systemd_scope,
     )
     write_config(ans, config_out)
-    print(f"\n✓ Config written to {config_out} (tier {tier}, mode fix).")
+    print(f"\n✓ Config written to {config_out} (tier {tier}, mode {ans.mode}).")
     print("Next: install the systemd unit with `aesculap install-systemd "
           f"{config_out} --scope {systemd_scope}` (prints the enable commands).")
     return 0

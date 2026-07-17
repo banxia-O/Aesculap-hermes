@@ -34,7 +34,7 @@ class FakeProvider(LLMProvider):
         return LLMResponse(text=self._reply, model=self.model)
 
 
-def make_daemon(tmp_path, sent_box):
+def make_daemon(tmp_path, sent_box, language="en"):
     cfg = Config(
         scope=ScopeConfig(tier="A", project_root=str(tmp_path / "proj")),
         state_dir=str(tmp_path / "state"),
@@ -43,7 +43,9 @@ def make_daemon(tmp_path, sent_box):
         probes=[],
         detectors=DetectorsConfig(log_paths=[]),
         triage=TriageConfig(provider="anthropic", model="m"),
-        notify=NotifyConfig(command_template="send {message}"),
+        notify=NotifyConfig(
+            command_template="send {message}", language=language
+        ),
     )
     audit = AuditLog(cfg.audit_log_path)
     daemon = Daemon(cfg, audit)
@@ -55,11 +57,19 @@ def make_daemon(tmp_path, sent_box):
     return daemon, audit
 
 
-def human_triage_json():
+def human_triage_json(diagnosis="key expired"):
     # 401 -> missing key -> human, with a secret in the evidence to scrub
-    return ('{"diagnosis":"key expired","blast_radius":"infra",'
+    return ('{"diagnosis":"' + diagnosis + '","blast_radius":"infra",'
             '"reversible":false,"route":"human",'
             '"needs_human_reason":"missing_key","actions":[]}')
+
+
+def test_daemon_wires_config_language_into_triager(tmp_path):
+    daemon, _ = make_daemon(tmp_path, [], language="zh-CN")
+
+    assert daemon.pipeline is not None
+    assert "diagnosis" in daemon.pipeline.triager.system_prompt
+    assert "MUST use Simplified Chinese" in daemon.pipeline.triager.system_prompt
 
 
 def test_human_escalation_sends_notification(tmp_path):
@@ -78,6 +88,47 @@ def test_human_escalation_sends_notification(tmp_path):
     assert "sk-secret12345678" not in sent[0]
     events = [r["event"] for r in audit.read_all()]
     assert "notify_human" in events
+
+
+def test_human_escalation_uses_configured_language(tmp_path):
+    sent = []
+    daemon, _ = make_daemon(tmp_path, sent, language="zh-CN")
+    daemon.pipeline.triager = Triager(
+        FakeProvider(human_triage_json("密钥已过期")),
+        notification_language="zh-CN",
+    )
+    event = DetectionEvent(
+        source=EventSource.LOG_WATCHER, fingerprint="log:zh",
+        summary="认证失败", evidence="401 unauthorized",
+        related_probes=["api"],
+    )
+
+    daemon._pipeline_confirmed(event)
+
+    assert len(sent) == 1
+    assert "蛇杖需要你看一眼" in sent[0]
+    assert "你需要做什么" in sent[0]
+    assert "自动修复链路未能安全完成，已转交人工" in sent[0]
+    assert "route human accepted" not in sent[0]
+
+
+def test_degraded_triage_is_localized_for_human(tmp_path):
+    sent = []
+    daemon, _ = make_daemon(tmp_path, sent, language="zh-CN")
+    daemon.pipeline.triager = Triager(
+        FakeProvider("not valid json"), notification_language="zh-CN"
+    )
+    event = DetectionEvent(
+        source=EventSource.LOG_WATCHER, fingerprint="log:degraded-zh",
+        summary="分诊失败", evidence="invalid response",
+        related_probes=["api"],
+    )
+
+    daemon._pipeline_confirmed(event)
+
+    assert len(sent) == 1
+    assert "自动分诊失败，已安全降级为人工处理" in sent[0]
+    assert "triage degraded to human" not in sent[0]
 
 
 def test_observe_mode_does_not_notify(tmp_path):
