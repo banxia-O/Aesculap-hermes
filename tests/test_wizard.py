@@ -26,7 +26,7 @@ def base_answers(**over):
 def test_tier_a_config():
     cfg = build_config_dict(base_answers())
     assert cfg["scope"]["tier"] == "A"
-    assert cfg["mode"] == "observe"
+    assert cfg["mode"] == "fix"
     assert cfg["enabled"] is True
 
 
@@ -65,7 +65,7 @@ def test_write_config_validates(tmp_path):
         log_paths=["/var/log/h.log"]), str(out))
     assert out.is_file()
     assert cfg.scope.tier == "A"
-    assert cfg.mode == "observe"
+    assert cfg.mode == "fix"
 
 
 def test_notification_language_written_and_loaded(tmp_path):
@@ -138,7 +138,7 @@ def test_run_wizard_asks_human_notification_language(monkeypatch, tmp_path, caps
     assert cfg.notify.language == "zh-CN"
     assert cfg.notify.command_template == ""
     assert "gateway send" not in out.read_text()
-    assert "mode observe" in capsys.readouterr().out
+    assert "mode fix" in capsys.readouterr().out
     assert any("language" in prompt.lower() for prompt in prompts)
 
 

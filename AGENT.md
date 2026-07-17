@@ -89,7 +89,7 @@ python -m aesculap install ./config.yaml
 7. **在启动向导前**运行 `hermes send --list` 查看真实可用目标，让人类选择投递位置并实际发送一条测试消息，例如 `hermes send --to telegram "Aesculap test"`。向导本身只接收命令模板、不会替你验证目标；没有可用目标就留空，不能假装通知已配置；
 8. **询问人类：需要人工干预时，蛇杖用什么语言通知？** 当前完整支持 English（`en`）和简体中文（`zh-CN`）。不要根据错误日志、服务器 locale 或模型输出猜用户语言。
 
-产出一个**经过校验**的 `config.yaml`。通知语言写入 `notify.language`，同时控制分诊结果中的人类可读字段和最终 gateway 消息。然后装 systemd 单元：
+产出一个**经过校验**的 `config.yaml`。新安装默认 `mode: fix`，避免监控装好后因忘记切换而长期不修；启动服务前必须明确告诉人类，`observe` 只作为主动干跑或临时降级。通知语言写入 `notify.language`，同时控制分诊结果中的人类可读字段和最终 gateway 消息。然后装 systemd 单元：
 
 ```bash
 python -m aesculap install-systemd ./config.yaml --scope user    # 打印单元 + enable 指令

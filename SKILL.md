@@ -1,6 +1,6 @@
 ---
 name: aesculap-hermes
-description: Use when a user asks an agent to install, configure, validate, operate, or troubleshoot Aesculap, the safety-gated self-healing daemon for Hermes Agent. Guides environment discovery, explicit permission-tier selection, provider setup without exposing keys, notification target and language confirmation, observe-first rollout, systemd installation, and end-to-end verification.
+description: Use when a user asks an agent to install, configure, validate, operate, or troubleshoot Aesculap, the safety-gated self-healing daemon for Hermes Agent. Guides environment discovery, explicit permission-tier selection, provider setup without exposing keys, notification target and language confirmation, explicit fix-mode disclosure, systemd installation, and end-to-end verification.
 version: 0.1.0
 author: banxia-O
 license: MIT
@@ -47,7 +47,7 @@ Before writing files or starting a service, explain and obtain explicit answers 
 | Notification target | Run `hermes send --list`; let the user choose a real destination; send a test message. |
 | Notification language | Ask: **“Aesculap needs human intervention. Which language should it use to notify you: English or Simplified Chinese?”** Persist the answer as `notify.language`. |
 | Service scope | Ask whether systemd should use user or system scope. Prefer user scope unless system scope is necessary. |
-| Activation mode | Start with `observe`; move to `fix` only after probes and notifications are verified and the user approves. |
+| Activation mode | New installs default to `fix` so protection is active immediately. State this before service start. Switch to `observe` only when the user explicitly wants a dry run or temporary safety downgrade. |
 
 Never infer notification language from logs, stack traces, server locale, model output, or an occasional message. Supported values are `en` and `zh-CN`; legacy configurations without the field default to `en`.
 
@@ -167,23 +167,29 @@ Confirm at minimum:
 - provider and model names are intended;
 - `notify.command_template` is either tested or empty;
 - `notify.language` matches the explicit answer;
+- `mode` is `fix` unless the user deliberately requested `observe`;
 - no API key value is stored in YAML.
 
 **Completion criterion:** config validation exits 0 and every consequential field matches a user-confirmed decision.
 
-### 6. Establish a health baseline in observe mode
+### 6. Establish a health baseline before service start
 
-Before starting a resident service:
+New configurations default to `fix`; this avoids a monitoring-only install being forgotten. Before starting the resident service, state plainly that bounded repairs may run within the selected tier, then inspect the baseline:
 
 ```bash
-.venv/bin/aesculap mode observe ./config.yaml
 .venv/bin/aesculap probe ./config.yaml
 .venv/bin/aesculap status ./config.yaml
 ```
 
-A failing probe is not automatically an installer failure. Determine whether it reflects a real Hermes issue, an incorrect path, or a probe that should be disabled. Do not switch to `fix` merely to make the output green.
+A failing probe is not automatically an installer failure. Determine whether it reflects a real Hermes issue, an incorrect path, or a probe that should be disabled. Do not start the service merely to make the output green.
 
-**Completion criterion:** every enabled probe has an explained result, and the user understands that observe mode detects and reports without modifying the protected system.
+If the user explicitly wants a dry run or a temporary safety downgrade, switch modes before service start:
+
+```bash
+.venv/bin/aesculap mode observe ./config.yaml
+```
+
+**Completion criterion:** every enabled probe has an explained result, the active mode is stated to the user, and `fix` remains enabled unless the user deliberately selected `observe`.
 
 ### 7. Install systemd with a dry run first
 
@@ -221,19 +227,19 @@ Adapt the final command for system scope. Inspect recent audit entries and servi
 Verify separately:
 
 1. Aesculap detects and audits the test event.
-2. Observe mode performs no repair.
+2. In default `fix` mode, every attempted repair remains inside the selected tier and deterministic gate; if the user selected `observe`, no repair runs.
 3. A human escalation reaches the configured target.
 4. The title, diagnosis, headings, and guidance use the chosen language.
 5. Technical evidence may remain in its original language but credentials are redacted.
 6. Repeated equivalent events respect deduplication/cooldown.
 
-After this passes, explain what `fix` mode can change under the selected tier and ask for approval before switching:
+If the user temporarily selected `observe`, restore the normal active mode once the dry run is complete unless they explicitly choose to remain observation-only:
 
 ```bash
 .venv/bin/aesculap mode fix ./config.yaml
 ```
 
-**Completion criterion:** detection, audit, delivery, language, redaction, and service health are all verified with real output; activation mode matches the user’s final decision.
+**Completion criterion:** detection, audit, delivery, language, redaction, safety-gate behavior, and service health are all verified with real output; the final mode is stated explicitly.
 
 ## Routine Operations
 
@@ -255,7 +261,7 @@ When a notification requests a credential, tell the user which environment varia
 1. **Accepting an obsolete notification command.** Current Hermes uses `hermes send`; verify with live `--help` and `--list`. An untested template means notification delivery is not configured.
 2. **Guessing the user’s language.** Always ask during installation. Logs and locale are evidence about software, not the person receiving alerts.
 3. **Localizing machine actions.** `actions` are parsed downstream. Keep strings in English or use structured action objects; localize only human-facing diagnosis and notification copy.
-4. **Starting directly in fix mode.** Establish an observe-mode baseline first, then request approval to enable repairs.
+4. **Leaving a new install in observation-only mode by accident.** New installs default to `fix` so protection is active. Use `observe` deliberately for a dry run or incident downgrade, and record whether/when it should return to `fix`.
 5. **Treating tier C as unrestricted root.** Hard tripwires and protected paths still apply. C is not permission to edit identity, credentials, billing, or Aesculap itself.
 6. **Running without git rollback.** Resolve the intended rollback repository before enabling repairs.
 7. **Claiming success from config validation alone.** A complete install requires service health, probe results, a real notification test, and language verification.
@@ -271,8 +277,9 @@ When a notification requests a credential, tell the user which environment varia
 - [ ] Notification target was tested or explicitly disabled
 - [ ] Notification language was explicitly selected and persisted
 - [ ] `config`, `probe`, and `status` commands were exercised
-- [ ] Initial service ran in `observe` mode
+- [ ] Initial mode is `fix`, unless the user deliberately selected `observe`
+- [ ] User was told that starting the service in `fix` permits bounded repairs within the selected tier
 - [ ] systemd unit was reviewed before `--write`
 - [ ] Audit, notification delivery, localization, and redaction were verified end to end
-- [ ] User approved any transition from `observe` to `fix`
+- [ ] Any deliberate use of `observe` includes a recorded decision about whether/when to restore `fix`
 - [ ] Final report states scope tier, mode, service status, notification target/language, and unresolved probe failures

@@ -6,9 +6,9 @@
 enabled: true
 
 # --- Mode bit (PRD §10.2) ------------------------------------------------
-#   observe : detect + report only, never acts (safe initial rollout)
-#   fix     : detect + auto-fix + escalate when needed (enable after verification)
-mode: observe
+#   fix     : detect + auto-fix + escalate when needed (default)
+#   observe : detect + report only, never acts (explicit dry-run/downgrade)
+mode: fix
 
 # Aesculap's own directory and state — hard-blacklisted (§9.3); never written
 # by a fix.

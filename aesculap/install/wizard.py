@@ -58,7 +58,7 @@ class WizardAnswers:
     notification_language: str = "en"
     log_paths: list[str] = field(default_factory=list)
     systemd_scope: str = "user"
-    mode: str = "observe"
+    mode: str = "fix"
     aesculap_home: str = ""
     state_dir: str = ""
     audit_log_path: str = ""
