@@ -73,19 +73,23 @@ probes:
       warn_percent: 90
       fail_percent: 97
 
+# OpenAI-compatible endpoints can be used directly, including DeepSeek, GLM,
+# Kimi/Moonshot, Ollama, and vLLM. Use the provider's real model name, base
+# URL, and API-key environment variable; never put the key value in YAML.
+# The concrete example below uses DeepSeek's official API (no self-host needed).
 # --- Tier 1 triage model (PRD §5.1) — prefer a strong model --------------
 triage:
-  provider: anthropic          # openai | anthropic | openai_compatible
-  model: PLACEHOLDER-strong-model
-  base_url: ""                 # only for openai_compatible (vLLM/Ollama/etc.)
-  api_key_env: ANTHROPIC_API_KEY   # env var NAME; never the key itself
+  provider: openai_compatible   # openai | anthropic | openai_compatible
+  model: deepseek-v4-pro
+  base_url: https://api.deepseek.com/v1
+  api_key_env: DEEPSEEK_API_KEY    # env var NAME; never the key itself
 
 # --- Tier 2 self-fix model (PRD §5.1: may use a cheaper model) -----------
 selffix:
-  provider: openai
-  model: PLACEHOLDER-cheap-model
-  base_url: ""
-  api_key_env: OPENAI_API_KEY
+  provider: openai_compatible
+  model: deepseek-v4-flash
+  base_url: https://api.deepseek.com/v1
+  api_key_env: DEEPSEEK_API_KEY
   retry_budget: 3              # PRD §7.2: at most 3 self_fix attempts/bug
   observe_window_seconds: 60   # PRD §7.1 step 4: observation window
 

@@ -42,16 +42,27 @@ Aesculap 需要两个 LLM 角色（可以是同一个，也可以分开）：
 - **分诊模型（triage）**：判断故障性质、提议修复路线。**建议用强模型**——它判断错了会连累整条链路。
 - **自修模型（selffix）**：执行具体小修。可以用便宜些的模型。
 
-**怎么查有哪些 provider 可用：看环境变量里有哪些 API key（只看「在不在」，绝不读取值）：**
+**怎么查有哪些 provider 可用：先看 Hermes 已配置的 provider，再检查相关 API key 是否存在（只看「在不在」，绝不读取值）。内置向导目前只检测部分常见 Key，安装 Agent 必须补充检查国内兼容服务：**
 
 ```bash
-# 安装向导内置了这套自检，但你也可以自己先看一眼：
+[ -n "$DEEPSEEK_API_KEY" ] && echo "deepseek available"
 [ -n "$ANTHROPIC_API_KEY" ] && echo "anthropic available"
 [ -n "$OPENAI_API_KEY" ]    && echo "openai available"
+# GLM、Kimi/Moonshot 等服务的变量名由用户现有配置决定；不要猜，更不要打印值。
 ```
 
-支持的 provider：`openai`、`anthropic`、`openai_compatible`（自建/兼容端点，如 vLLM、Ollama，需填 `base_url`）。
-**设计上不硬编码任何具体模型名**——具体型号由人类填，你只负责给建议。
+支持的 provider：`openai`、`anthropic`、`openai_compatible`。后者可直接连接兼容 OpenAI API 格式的 DeepSeek、智谱 GLM、Kimi/Moonshot、Ollama、vLLM 等服务；使用厂商真实的模型名、`base_url` 和密钥环境变量即可，不要求自建服务。
+
+DeepSeek 官方 API 示例：
+
+```yaml
+provider: openai_compatible
+model: deepseek-v4-pro
+base_url: https://api.deepseek.com/v1
+api_key_env: DEEPSEEK_API_KEY
+```
+
+**设计上不硬编码任何具体模型名**——示例只说明配置方式；最终型号必须根据当前账号真实可用列表向人类推荐并确认。
 
 ### 1.3 自检「能不能升级到编码工具」（§6.4）
 
