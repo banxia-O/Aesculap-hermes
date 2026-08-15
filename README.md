@@ -1,3 +1,5 @@
+
+
 # Aesculap-hermes
 
 **给 Hermes agent 的自愈插件。** 实时盯着你的 agent，发现它出故障时，在你授权的安全边界内自动修好；修不了、或风险超界，就停手并通知你。
@@ -15,7 +17,7 @@ Self-healing plugin for [Hermes](https://github.com/NousResearch/hermes-agent) a
 > 把这个仓库链接发给你的 Hermes agent，告诉它：
 > **「读一下 [`AGENT.md`](./AGENT.md)，把这个自愈插件给自己装上。」**
 
-剩下的——检查环境、选模型、选权限档、选择人工通知语言、配开机自启、做前置检查——agent 会照着 [`AGENT.md`](./AGENT.md) 一步步引导你完成。需要你拍板的地方（尤其是「给它多大权限」和「找人时用什么语言」），它会停下来问你。
+剩下的——检查环境（确认 Python ≥ 3.11）、选模型、选权限档、选择人工通知语言、配开机自启、做前置检查——agent 会照着 [`AGENT.md`](./AGENT.md) 一步步引导你完成。需要你拍板的地方（尤其是「给它多大权限」和「找人时用什么语言」），它会停下来问你。
 
 国内模型可以直接使用：`openai_compatible` 支持 DeepSeek、智谱 GLM、Kimi/Moonshot，以及本地 Ollama、vLLM 等兼容 OpenAI API 格式的服务；填写对应的模型名、Base URL 和密钥环境变量即可，不强制依赖 OpenAI 或 Anthropic，也不要求自建服务。
 
